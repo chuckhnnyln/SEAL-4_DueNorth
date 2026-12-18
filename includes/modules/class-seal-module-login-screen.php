@@ -92,13 +92,13 @@ class SEAL_Module_LoginScreen {
         body.seal-login-split{background:#fff;min-height:100vh;display:flex;align-items:flex-start;}
         body.seal-login-split::after{content:"";position:fixed;top:0;right:0;bottom:0;width:55%;background:#dfe3e8 url("' . $bg . '") center/cover no-repeat;}
         body.seal-login-split #login{position:relative;z-index:1;box-sizing:border-box;width:45%;max-width:none;margin:auto 0;padding:4vh 0;}
-        body.seal-login-split #login > *{max-width:360px;margin-left:auto;margin-right:auto;}
+        body.seal-login-split #login > *{max-width:400px;margin-left:auto;margin-right:auto;}
         body.seal-login-split #loginform,body.seal-login-split #registerform,body.seal-login-split #lostpasswordform,body.seal-login-split #resetpassform{border:0;box-shadow:none;background:transparent;padding:0;margin-top:0;}
         body.seal-login-split #nav,body.seal-login-split #backtoblog{text-align:left;padding-left:0;}
         @media (max-width:900px){
             body.seal-login-split{justify-content:center;}
             body.seal-login-split::after{display:none;}
-            body.seal-login-split #login{width:100%;max-width:400px;padding:5vh 20px;}
+            body.seal-login-split #login{width:100%;max-width:440px;padding:5vh 20px;}
         }';
         } elseif ( $bg !== '' ) {
             $css .= '
