@@ -29,7 +29,7 @@ class SEAL_Page_adminlib extends SEAL_Page_Base {
 
     /**
      * The library directory with filters (system, name, alias, LOC, ILL email, participation, suspension,
-     * missing alias or email) and paging.
+     * missing alias or email, no user accounts) and paging.
      */
     private function render_list(): void {
         $db      = SEAL_DB::get();
@@ -45,6 +45,7 @@ class SEAL_Page_adminlib extends SEAL_Page_Base {
         $f_illemailblank= $is_post ? $this->post_str( 'filter_illemailblank') : '';
         $f_illpart      = $is_post ? $this->post_str( 'filter_illpart' )      : '';
         $f_suspend      = $is_post ? $this->post_str( 'filter_suspend' )      : '';
+        $f_nousers      = $is_post ? $this->post_str( 'filter_nousers' )      : '';
         $f_alllibs      = $is_post ? $this->post_str( 'filter_all_libs', '' ) : 'yes';
         $f_system       = $is_post ? $this->post_str( 'filter_system' )       : '';
         $f_library      = $is_post ? $this->post_str( 'library' )             : '';
@@ -55,11 +56,15 @@ class SEAL_Page_adminlib extends SEAL_Page_Base {
         $f_offset_page  = $is_post ? (int) $this->post_str( 'filter_offset', '0' ) : 0;
 
         // ── Build SQL ─────────────────────────────────────────────────────────
-        // "All Libraries" means no yes/no filters: it and the four checkboxes exclude each other (a small script does the
+        // "All Libraries" means no yes/no filters: it and the five checkboxes exclude each other (a small script does the
         // same in the browser). With none of them ticked the list is all libraries, so show All Libraries ticked.
-        if ( $f_alllibs === 'yes' ) { $f_aliasblank = $f_illemailblank = $f_illpart = $f_suspend = ''; }
-        if ( $f_aliasblank . $f_illemailblank . $f_illpart . $f_suspend === '' ) { $f_alllibs = 'yes'; }
+        if ( $f_alllibs === 'yes' ) { $f_aliasblank = $f_illemailblank = $f_illpart = $f_suspend = $f_nousers = ''; }
+        if ( $f_aliasblank . $f_illemailblank . $f_illpart . $f_suspend . $f_nousers === '' ) { $f_alllibs = 'yes'; }
         $where = '1=1';
+        $user_counts = SEAL_Functions::loc_user_counts();
+        if ( $f_nousers === 'yes' ) {
+            $where .= ' AND ' . SEAL_Functions::no_users_sql( $user_counts );
+        }
         if ( $f_aliasblank === 'yes' ) {
             $where .= " AND (TRIM(IFNULL(`alias`,''))='' )";
         }
@@ -139,6 +144,9 @@ class SEAL_Page_adminlib extends SEAL_Page_Base {
                     <label><input type='checkbox' name='filter_suspend' value='yes'<?php checked( $f_suspend, 'yes' ); ?>> ILL Suspended</label>
                 </div>
                 <div class='form-group'>
+                    <label><input type='checkbox' name='filter_nousers' value='yes'<?php checked( $f_nousers, 'yes' ); ?>> No user accounts</label>
+                </div>
+                <div class='form-group'>
                     <label><input type='checkbox' name='filter_all_libs' value='yes'<?php checked( $f_alllibs, 'yes' ); ?>> All Libraries</label>
                 </div>
                 <div class='form-group'>
@@ -189,10 +197,10 @@ class SEAL_Page_adminlib extends SEAL_Page_Base {
             </div>
         </form>
         <script>
-        /* "All Libraries" and the four yes/no filters exclude each other; with none ticked, All Libraries comes back. */
+        /* "All Libraries" and the five yes/no filters exclude each other; with none ticked, All Libraries comes back. */
         (function () {
             var all = document.querySelector('input[name=filter_all_libs]');
-            var others = ['filter_aliasblank', 'filter_illemailblank', 'filter_illpart', 'filter_suspend'].map(function (n) { return document.querySelector('input[name=' + n + ']'); }).filter(Boolean);
+            var others = ['filter_aliasblank', 'filter_illemailblank', 'filter_illpart', 'filter_suspend', 'filter_nousers'].map(function (n) { return document.querySelector('input[name=' + n + ']'); }).filter(Boolean);
             if (!all) { return; }
             all.addEventListener('change', function () { if (all.checked) { others.forEach(function (o) { o.checked = false; }); } else if (!others.some(function (o) { return o.checked; })) { all.checked = true; } });
             others.forEach(function (o) { o.addEventListener('change', function () { if (o.checked) { all.checked = false; } else if (!others.some(function (x) { return x.checked; })) { all.checked = true; } }); });
@@ -212,6 +220,7 @@ class SEAL_Page_adminlib extends SEAL_Page_Base {
                 <th scope="col">System</th>
                 <th scope="col">OCLC</th>
                 <th scope="col">LOC</th>
+                <th scope="col">Users</th>
                 <th scope="col">Action</th>
             </tr></thead>
             <tbody>
@@ -233,6 +242,8 @@ class SEAL_Page_adminlib extends SEAL_Page_Base {
                 <td><?php echo esc_html( $r['system'] ?? '' ); ?></td>
                 <td><?php echo esc_html( $r['oclc'] ?? '' ); ?></td>
                 <td><?php echo esc_html( $r['loc'] ?? '' ); ?></td>
+                <td><?php $loc = trim( (string) ( $r['loc'] ?? '' ) );
+                    echo SEAL_Functions::user_count_html( $user_counts, $loc, (string) ( $r['Name'] ?? '' ), add_query_arg( 'filter_loc', rawurlencode( $loc ), home_url( '/adminlib-accounts' ) ) ); // escaped there ?></td>
                 <td class='table-actions'>
                     <?php if ( $recnum > 0 ): ?>
                     <a class='edit'   href='<?php echo $edit_url; ?>'>Edit</a>
@@ -244,7 +255,7 @@ class SEAL_Page_adminlib extends SEAL_Page_Base {
             </tr>
             <?php endwhile;
             else: ?>
-            <tr><td colspan='8'>No libraries found.</td></tr>
+            <tr><td colspan='9'>No libraries found.</td></tr>
             <?php endif; ?>
             </tbody>
         </table>
@@ -254,7 +265,7 @@ class SEAL_Page_adminlib extends SEAL_Page_Base {
         if ( $f_numresults !== 'all' && $max_pages > 1 ):
             // Hidden fields that replay the current filter state on each page jump.
             $hidden = function( int $page ) use (
-                $f_aliasblank, $f_illemailblank, $f_illpart, $f_suspend, $f_alllibs,
+                $f_aliasblank, $f_illemailblank, $f_illpart, $f_suspend, $f_nousers, $f_alllibs,
                 $f_system, $f_library, $f_alias, $f_loc, $f_illemail, $f_numresults
             ): string {
                 $fields = [
@@ -263,6 +274,7 @@ class SEAL_Page_adminlib extends SEAL_Page_Base {
                     'filter_illemailblank'=> $f_illemailblank,
                     'filter_illpart'      => $f_illpart,
                     'filter_suspend'      => $f_suspend,
+                    'filter_nousers'      => $f_nousers,
                     'filter_all_libs'     => $f_alllibs,
                     'filter_system'       => $f_system,
                     'library'             => $f_library,

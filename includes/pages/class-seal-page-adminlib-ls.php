@@ -99,6 +99,7 @@ class SEAL_Page_adminlib_ls extends SEAL_Page_Base {
         $f_noemail = $is_post ? $this->post_str( 'filter_illemailblank' ) : '';
         $f_part    = $is_post ? $this->post_str( 'filter_illpart' )  : '';
         $f_susp    = $is_post ? $this->post_str( 'filter_suspend' )  : '';
+        $f_nousers = $is_post ? $this->post_str( 'filter_nousers' )  : '';
 
         $where = "`system`=" . "'" . SEAL_DB::esc( $this->home ) . "'";
         if ( $f_library !== '' ) { $where .= " AND `Name` LIKE '%" . SEAL_DB::esc( $f_library ) . "%'"; }
@@ -111,6 +112,9 @@ class SEAL_Page_adminlib_ls extends SEAL_Page_Base {
         // with 'Yes': MySQL turns 'Yes' into 0, so `participant`='Yes' matched every non-participant. CAST AS CHAR works for both.
         if ( $f_part    === 'yes' ) { $where .= " AND (CAST(`participant` AS CHAR) IN ('1','Yes'))"; }
         if ( $f_susp    === 'yes' ) { $where .= " AND (CAST(`suspend` AS CHAR) IN ('1','Yes'))"; }
+
+        $user_counts = SEAL_Functions::loc_user_counts();
+        if ( $f_nousers === 'yes' ) { $where .= ' AND ' . SEAL_Functions::no_users_sql( $user_counts ); }
 
         $rows  = SEAL_DB::get()->query( "SELECT * FROM `" . SEAL_DB::$sealLIB . "` WHERE {$where} ORDER BY `Name` ASC" );
         $total = $rows ? $rows->num_rows : 0;
@@ -139,6 +143,7 @@ class SEAL_Page_adminlib_ls extends SEAL_Page_Base {
                 <div class="form-group"><label><input type="checkbox" name="filter_illemailblank" value="yes" <?php checked( $f_noemail, 'yes' ); ?>> Missing ILL email</label></div>
                 <div class="form-group"><label><input type="checkbox" name="filter_illpart" value="yes" <?php checked( $f_part, 'yes' ); ?>> ILL participant</label></div>
                 <div class="form-group"><label><input type="checkbox" name="filter_suspend" value="yes" <?php checked( $f_susp, 'yes' ); ?>> ILL suspended</label></div>
+                <div class="form-group"><label><input type="checkbox" name="filter_nousers" value="yes" <?php checked( $f_nousers, 'yes' ); ?>> No user accounts</label></div>
             </div>
             <div class="filter-actions">
                 <button type="submit" class="btn-primary">Search</button>
@@ -152,11 +157,11 @@ class SEAL_Page_adminlib_ls extends SEAL_Page_Base {
         <table class="rh-table">
             <thead><tr>
                 <th scope="col">Library</th><th scope="col" class="col-alias">Alias</th><th scope="col">Participant</th>
-                <th scope="col">Suspend</th><th scope="col">System</th><th scope="col">OCLC</th><th scope="col">LOC</th><th scope="col">Actions</th>
+                <th scope="col">Suspend</th><th scope="col">System</th><th scope="col">OCLC</th><th scope="col">LOC</th><th scope="col">Users</th><th scope="col">Actions</th>
             </tr></thead>
             <tbody>
             <?php if ( $total === 0 ) : ?>
-                <tr><td colspan="8">No libraries found in this system.</td></tr>
+                <tr><td colspan="9">No libraries found in this system.</td></tr>
             <?php else : while ( $r = $rows->fetch_assoc() ) :
                 $rec      = (int) ( $r['recnum'] ?? 0 );
                 $part_yes = ( ( $r['participant'] ?? 0 ) == 1 || ( $r['participant'] ?? '' ) === 'Yes' );
@@ -171,6 +176,8 @@ class SEAL_Page_adminlib_ls extends SEAL_Page_Base {
                     <td><?php echo esc_html( $r['system'] ?? '' ); ?></td>
                     <td><?php echo esc_html( $r['oclc'] ?? '' ); ?></td>
                     <td><?php echo esc_html( $r['loc'] ?? '' ); ?></td>
+                    <td><?php $loc = trim( (string) ( $r['loc'] ?? '' ) );
+                        echo SEAL_Functions::user_count_html( $user_counts, $loc, $name, add_query_arg( 'search', rawurlencode( $loc ), home_url( '/adminlib-accounts-ls' ) ) ); // escaped there ?></td>
                     <td class="table-actions">
                         <?php if ( $rec > 0 ) : ?>
                         <a class="edit" href="<?php echo esc_url( add_query_arg( [ 'action' => 2, 'librecnumb' => $rec ], $this->self ) ); ?>">Edit<span class="seal-sr-only"> <?php echo esc_html( $name ); ?></span></a>

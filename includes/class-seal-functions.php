@@ -87,6 +87,62 @@ class SEAL_Functions {
         ) );
     }
 
+    /**
+     * How many accounts belong to each library, by upper-case LOC code. 'users' = accounts whose own LOC code
+     * (address_loc_code) it is; 'managing' = other accounts that list it under Additional Managed LOC Codes.
+     * Every account counts, approved or not. Libraries with neither are not in the result.
+     *
+     * @return array<string, array{users:int,managing:int}>
+     */
+    public static function loc_user_counts(): array {
+        global $wpdb;
+        $rows = $wpdb->get_results(
+            "SELECT m.user_id, m.meta_key, m.meta_value FROM {$wpdb->usermeta} m
+             INNER JOIN {$wpdb->users} u ON u.ID = m.user_id
+             WHERE m.meta_key IN ('address_loc_code','seal_extra_locs') AND m.meta_value <> ''"
+        );
+        $primary = $extra = [];
+        foreach ( (array) $rows as $r ) {
+            if ( $r->meta_key === 'address_loc_code' ) {
+                $primary[ $r->user_id ] = strtoupper( trim( (string) $r->meta_value ) );
+            } else {
+                $extra[ $r->user_id ] = array_unique( array_map( 'trim', explode( ',', strtoupper( (string) $r->meta_value ) ) ) );
+            }
+        }
+        $out = [];
+        $add = static function ( string $loc, string $kind ) use ( &$out ): void {
+            if ( $loc === '' ) { return; }
+            $out[ $loc ] ??= [ 'users' => 0, 'managing' => 0 ];
+            $out[ $loc ][ $kind ]++;
+        };
+        foreach ( $primary as $loc ) { $add( $loc, 'users' ); }
+        foreach ( $extra as $uid => $locs ) {
+            foreach ( $locs as $loc ) {
+                if ( $loc !== ( $primary[ $uid ] ?? '' ) ) { $add( $loc, 'managing' ); }
+            }
+        }
+        return $out;
+    }
+
+    /** SQL condition for the library table: no account belongs to or manages the library ($counts from loc_user_counts()). */
+    public static function no_users_sql( array $counts ): string {
+        if ( ! $counts ) { return '1=1'; }
+        $db = SEAL_DB::get();   // once: SEAL_DB::esc() pings the server on every call
+        $in = implode( ',', array_map( static fn( $loc ): string => "'" . $db->real_escape_string( (string) $loc ) . "'", array_keys( $counts ) ) );
+        return "UPPER(TRIM(IFNULL(`loc`,''))) NOT IN ({$in})";
+    }
+
+    /** Escaped "Users" table cell for a library: "3", "0 (+1 managing)", or a dash when it has no LOC code. $url lists its accounts. */
+    public static function user_count_html( array $counts, string $loc, string $name, string $url ): string {
+        $loc = strtoupper( trim( $loc ) );
+        if ( $loc === '' ) { return '<span aria-hidden="true">–</span><span class="seal-sr-only">No LOC code</span>'; }
+        $c   = $counts[ $loc ] ?? [ 'users' => 0, 'managing' => 0 ];
+        $out = $c['users'] > 0
+            ? '<a href="' . esc_url( $url ) . '">' . (int) $c['users'] . '<span class="seal-sr-only"> user accounts at ' . esc_html( $name ) . '</span></a>'
+            : '0';
+        return $out . ( $c['managing'] > 0 ? ' <small>(+' . (int) $c['managing'] . ' managing)</small>' : '' );
+    }
+
     // ── Library profile ───────────────────────────────────────────────────────
 
     /**

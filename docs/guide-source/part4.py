@@ -117,9 +117,13 @@ def build(g):
     # admin
     g.h2("6.7 Administering libraries")
     g.p("**Manage All Libraries** (ILL Admin) lists every library, with filters for missing aliases, missing ILL emails, participation, "
-        "suspension and library system. **All Libraries** means none of those four yes/no filters: ticking it clears them, and ticking any "
+        "suspension, libraries with no user accounts, and library system. **All Libraries** means none of those five yes/no filters: ticking it clears them, and ticking any "
         "of them clears All Libraries. The filters work whether a library table stores participation and suspension as 1/0 or Yes/No; "
         "the same applies to system staff's **Manage Library** and to **System Statistics** (participating, not participating, suspended).")
+    g.p("The **Users** column on both pages counts the accounts whose LOC code is the library's, approved or not; the number links to those "
+        "accounts. **(+1 managing)** means one more account lists the library under Additional Managed LOC Codes. **No user accounts** shows "
+        "only libraries with neither. A dash means the library has no LOC code, so no account can be matched to it. An account with a missing "
+        "or mistyped LOC code is not counted for any library.")
     g.table(["Field", "Meaning"], [
         ["Library name, LOC code", "The LOC code identifies the library everywhere; it must match the LOC code on its staff's profiles."],
         ["Library system", "Must be a code from Org Rules → Library Systems."],
