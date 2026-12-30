@@ -157,11 +157,11 @@ class SEAL_Page_adminlib_ls extends SEAL_Page_Base {
         <table class="rh-table">
             <thead><tr>
                 <th scope="col">Library</th><th scope="col" class="col-alias">Alias</th><th scope="col">Participant</th>
-                <th scope="col">Suspend</th><th scope="col">System</th><th scope="col">OCLC</th><th scope="col">LOC</th><th scope="col">Users</th><th scope="col">Actions</th>
+                <th scope="col">Suspend</th><th scope="col">System</th><th scope="col">LOC</th><th scope="col">Users</th><th scope="col">Actions</th>
             </tr></thead>
             <tbody>
             <?php if ( $total === 0 ) : ?>
-                <tr><td colspan="9">No libraries found in this system.</td></tr>
+                <tr><td colspan="8">No libraries found in this system.</td></tr>
             <?php else : while ( $r = $rows->fetch_assoc() ) :
                 $rec      = (int) ( $r['recnum'] ?? 0 );
                 $part_yes = ( ( $r['participant'] ?? 0 ) == 1 || ( $r['participant'] ?? '' ) === 'Yes' );
@@ -174,7 +174,6 @@ class SEAL_Page_adminlib_ls extends SEAL_Page_Base {
                     <td class="<?php echo $part_yes ? 'status-yes' : 'status-no'; ?>"><?php echo $part_yes ? 'Yes' : 'No'; ?></td>
                     <td class="<?php echo $susp_yes ? 'status-no' : 'status-yes'; ?>"><?php echo $susp_yes ? 'Yes' : 'No'; ?></td>
                     <td><?php echo esc_html( $r['system'] ?? '' ); ?></td>
-                    <td><?php echo esc_html( $r['oclc'] ?? '' ); ?></td>
                     <td><?php echo esc_html( $r['loc'] ?? '' ); ?></td>
                     <td><?php $loc = trim( (string) ( $r['loc'] ?? '' ) );
                         echo SEAL_Functions::user_count_html( $user_counts, $loc, $name, add_query_arg( 'search', rawurlencode( $loc ), home_url( '/adminlib-accounts-ls' ) ) ); // escaped there ?></td>

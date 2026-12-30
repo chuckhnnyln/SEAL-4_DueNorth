@@ -218,7 +218,6 @@ class SEAL_Page_adminlib extends SEAL_Page_Base {
                 <th scope="col">Participant</th>
                 <th scope="col">Suspended</th>
                 <th scope="col">System</th>
-                <th scope="col">OCLC</th>
                 <th scope="col">LOC</th>
                 <th scope="col">Users</th>
                 <th scope="col">Action</th>
@@ -240,7 +239,6 @@ class SEAL_Page_adminlib extends SEAL_Page_Base {
                 <td><?php echo $part_yes ? 'Yes' : 'No'; ?></td>
                 <td><?php echo $susp_yes ? 'Yes' : 'No'; ?></td>
                 <td><?php echo esc_html( $r['system'] ?? '' ); ?></td>
-                <td><?php echo esc_html( $r['oclc'] ?? '' ); ?></td>
                 <td><?php echo esc_html( $r['loc'] ?? '' ); ?></td>
                 <td><?php $loc = trim( (string) ( $r['loc'] ?? '' ) );
                     echo SEAL_Functions::user_count_html( $user_counts, $loc, (string) ( $r['Name'] ?? '' ), add_query_arg( 'filter_loc', rawurlencode( $loc ), home_url( '/adminlib-accounts' ) ) ); // escaped there ?></td>
@@ -255,7 +253,7 @@ class SEAL_Page_adminlib extends SEAL_Page_Base {
             </tr>
             <?php endwhile;
             else: ?>
-            <tr><td colspan='9'>No libraries found.</td></tr>
+            <tr><td colspan='8'>No libraries found.</td></tr>
             <?php endif; ?>
             </tbody>
         </table>

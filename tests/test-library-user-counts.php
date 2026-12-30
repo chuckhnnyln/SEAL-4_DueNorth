@@ -69,7 +69,7 @@ function page( string $class, array $post ): array {
     $out = [];
     foreach ( $m[1] as $row ) {
         preg_match_all( '#<td[^>]*>(.*?)</td>#s', $row, $c );
-        if ( count( $c[1] ) === 9 ) { $out[ trim( $c[1][0] ) ] = trim( strip_tags( $c[1][7] ) ); }
+        if ( count( $c[1] ) === 8 ) { $out[ trim( $c[1][0] ) ] = trim( strip_tags( $c[1][6] ) ); }
     }
     ksort( $out );
     return $out;
